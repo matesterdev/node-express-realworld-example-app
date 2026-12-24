@@ -36,7 +36,7 @@ const checkUserUniqueness = async (email: string, username: string) => {
 };
 
 export const createUser = async (input: RegisterInput): Promise<RegisteredUser> => {
-  const email = input.email?.trim();
+  const email = input.email?.trim().toLowerCase();
   const username = input.username?.trim();
   const password = input.password?.trim();
   const { image, bio, demo } = input;
@@ -51,6 +51,10 @@ export const createUser = async (input: RegisterInput): Promise<RegisteredUser> 
 
   if (!password) {
     throw new HttpException(422, { errors: { password: ["can't be blank"] } });
+  }
+
+  if (password.length < 8) {
+    throw new HttpException(422, { errors: { password: ['is too short (minimum is 8 characters)'] } });
   }
 
   await checkUserUniqueness(email, username);
