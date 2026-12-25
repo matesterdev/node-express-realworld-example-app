@@ -6,6 +6,15 @@ import { RegisteredUser } from './registered-user.model';
 import generateToken from './token.utils';
 import { User } from './user.model';
 
+const WINDOW_MS = 15 * 60 * 1000;
+const MAX_WRONG_PASSWORDS = 5;
+
+/** When each email last got a wrong password. */
+const wrongPasswords = new Map<string, number[]>();
+
+const recentWrongPasswords = (email: string): number[] =>
+  (wrongPasswords.get(email) ?? []).filter((time) => Date.now() - time < WINDOW_MS);
+
 const checkUserUniqueness = async (email: string, username: string) => {
   const existingUserByEmail = await prisma.user.findUnique({
     where: {
@@ -93,6 +102,10 @@ export const login = async (userPayload: any) => {
     throw new HttpException(422, { errors: { password: ["can't be blank"] } });
   }
 
+  if (recentWrongPasswords(email).length >= MAX_WRONG_PASSWORDS) {
+    throw new HttpException(429, { errors: { 'email or password': ['too many tries, please wait'] } });
+  }
+
   const user = await prisma.user.findUnique({
     where: {
       email,
@@ -111,6 +124,7 @@ export const login = async (userPayload: any) => {
     const match = await bcrypt.compare(password, user.password);
 
     if (match) {
+      wrongPasswords.delete(email);
       return {
         email: user.email,
         username: user.username,
@@ -119,6 +133,8 @@ export const login = async (userPayload: any) => {
         token: generateToken(user.id),
       };
     }
+
+    wrongPasswords.set(email, [...recentWrongPasswords(email), Date.now()]);
   }
 
   throw new HttpException(403, {
