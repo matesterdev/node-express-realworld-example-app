@@ -1,5 +1,5 @@
 import express, { type NextFunction, type Request, type Response } from "express";
-import { CouponError, discountFor, findCoupon, markUsed } from "./coupons.ts";
+import { CouponError, discountFor, findCoupon, giveBack, markUsed } from "./coupons.ts";
 import { pool } from "./db.ts";
 import { invoiceText } from "./invoices.ts";
 import { createOrder, getOrder, NotFoundError, subtotal, type Order } from "./orders.ts";
@@ -37,6 +37,16 @@ app.post("/orders/:id/note", async (request, response) => {
   const order = await getOrder(pool, Number(request.params.id));
   assertCanAccess(request, order);
   await pool.query("UPDATE orders SET note = $1 WHERE id = $2", [request.body.note, order.id]);
+  response.status(204).end();
+});
+
+app.post("/orders/:id/cancel", async (request, response) => {
+  const order = await getOrder(pool, Number(request.params.id));
+  const { rowCount } = await pool.query(
+    "UPDATE orders SET status = 'cancelled' WHERE id = $1 AND status = 'paid'",
+    [order.id],
+  );
+  if (rowCount === 1 && request.body.coupon) await giveBack(pool, request.body.coupon);
   response.status(204).end();
 });
 
