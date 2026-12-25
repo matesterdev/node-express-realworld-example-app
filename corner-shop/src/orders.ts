@@ -33,8 +33,9 @@ export async function createOrder(
   customerId: number,
   lines: OrderLine[],
   paymentId: string,
+  discountCents = 0,
 ): Promise<Order> {
-  const total = subtotal(lines);
+  const total = subtotal(lines) - discountCents;
   const { rows } = await db.query<Order>(
     `INSERT INTO orders (customer_id, total_cents, payment_id, created_at)
      VALUES ($1, $2, $3, $4) RETURNING *`,
