@@ -20,10 +20,10 @@ export function normalizeCode(input: string): string {
 
 export async function findCoupon(db: Queryable, input: string): Promise<Coupon> {
   const code = normalizeCode(input);
-  const { rows } = await db.query<Coupon>(`SELECT * FROM coupons WHERE code = '${code}'`);
+  const { rows } = await db.query<Coupon>("SELECT * FROM coupons WHERE code = $1", [code]);
   const coupon = rows[0];
   if (coupon == null) throw new CouponError("This coupon doesn't exist");
-  if (coupon.expires_at < Date.now()) throw new CouponError("This coupon has expired");
+  if (coupon.expires_at * 1000 < Date.now()) throw new CouponError("This coupon has expired");
   if (coupon.used >= coupon.max_uses) throw new CouponError("This coupon was used up");
   return coupon;
 }
