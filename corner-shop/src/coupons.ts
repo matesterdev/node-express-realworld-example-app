@@ -24,3 +24,11 @@ export function discountFor(coupon: Coupon, subtotalCents: number): number {
 export async function markUsed(db: Queryable, coupon: Coupon): Promise<void> {
   await db.query("UPDATE coupons SET used = $1 WHERE code = $2", [coupon.used + 1, coupon.code]);
 }
+
+/** Gives one use back when an order is cancelled. */
+export async function giveBack(db: Queryable, code: string): Promise<void> {
+  const { rows } = await db.query<Coupon>("SELECT * FROM coupons WHERE code = $1", [code]);
+  const coupon = rows[0];
+  if (!coupon || coupon.used === 0) return;
+  await db.query("UPDATE coupons SET used = $1 WHERE code = $2", [coupon.used - 1, code]);
+}

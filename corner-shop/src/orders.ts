@@ -4,7 +4,7 @@ export interface Order {
   id: number;
   customer_id: number;
   total_cents: number;
-  status: "paid" | "shipped" | "refunded";
+  status: "paid" | "shipped" | "cancelled" | "refunded";
   payment_id: string;
   created_at: number;
 }
