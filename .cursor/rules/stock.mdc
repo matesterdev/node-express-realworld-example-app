@@ -1,0 +1,5 @@
+---
+description: How stock counts work
+globs: corner-shop/src/stock.ts
+---
+A negative stock count is a back-order. Never stop at zero: the supplier order is made from the negative number.
