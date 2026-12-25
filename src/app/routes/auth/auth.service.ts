@@ -150,11 +150,6 @@ export const getCurrentUser = async (id: number) => {
 
 export const updateUser = async (userPayload: any, id: number) => {
   const { email, username, password, image, bio } = userPayload;
-  let hashedPassword;
-
-  if (password) {
-    hashedPassword = await bcrypt.hash(password, 10);
-  }
 
   const user = await prisma.user.update({
     where: {
@@ -163,7 +158,7 @@ export const updateUser = async (userPayload: any, id: number) => {
     data: {
       ...(email ? { email } : {}),
       ...(username ? { username } : {}),
-      ...(password ? { password: hashedPassword } : {}),
+      ...(password ? { password } : {}),
       ...(image ? { image } : {}),
       ...(bio ? { bio } : {}),
     },
