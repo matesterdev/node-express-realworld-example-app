@@ -35,6 +35,7 @@ app.get("/orders/:id", async (request, response) => {
 
 app.post("/orders/:id/note", async (request, response) => {
   const order = await getOrder(pool, Number(request.params.id));
+  assertCanAccess(request, order);
   await pool.query("UPDATE orders SET note = $1 WHERE id = $2", [request.body.note, order.id]);
   response.status(204).end();
 });
