@@ -2,11 +2,16 @@
 export interface Payments {
   charge(customerId: number, amountCents: number): Promise<{ paymentId: string }>;
   refund(paymentId: string, amountCents: number): Promise<void>;
+  chargeDeposit(customerId: number, amountCents: number): Promise<{ paymentId: string }>;
 }
 
 export const payments: Payments = {
   async charge(customerId, amountCents) {
     const response = await call("/charges", { customerId, amountCents });
+    return { paymentId: response.id as string };
+  },
+  async chargeDeposit(customerId, amountCents) {
+    const response = await call("/deposits", { customerId, amountCents });
     return { paymentId: response.id as string };
   },
   async refund(paymentId, amountCents) {
