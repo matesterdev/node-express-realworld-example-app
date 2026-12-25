@@ -22,7 +22,11 @@ export function discountFor(coupon: Coupon, subtotalCents: number): number {
 }
 
 export async function markUsed(db: Queryable, coupon: Coupon): Promise<void> {
-  await db.query("UPDATE coupons SET used = $1 WHERE code = $2", [coupon.used + 1, coupon.code]);
+  const { rowCount } = await db.query(
+    "UPDATE coupons SET used = used + 1 WHERE code = $1 AND used < max_uses",
+    [coupon.code],
+  );
+  if (rowCount !== 1) throw new CouponError("This coupon was used up");
 }
 
 /** Gives one use back when an order is cancelled. */
