@@ -30,6 +30,17 @@ export async function getOrder(db: Queryable, id: number): Promise<Order | null>
   return rows[0] ?? null;
 }
 
+const PAGE_SIZE = 20;
+
+/** One page of a customer's orders, newest first. Pages start at 1. */
+export async function listOrders(db: Queryable, customerId: number, page: number): Promise<Order[]> {
+  const { rows } = await db.query<Order>(
+    "SELECT * FROM orders WHERE customer_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3",
+    [customerId, PAGE_SIZE, page * PAGE_SIZE],
+  );
+  return rows;
+}
+
 export async function createOrder(
   db: Queryable,
   customerId: number,

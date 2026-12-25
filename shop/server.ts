@@ -5,6 +5,7 @@ import { invoiceText } from "./invoices.ts";
 import {
   createOrder,
   getOrder,
+  listOrders,
   NotFoundError,
   refundOrder,
   subtotal,
@@ -40,6 +41,11 @@ app.post("/orders", async (request, response) => {
   );
   if (coupon) await markUsed(pool, coupon);
   response.status(201).json(order);
+});
+
+app.get("/orders", async (request, response) => {
+  const page = Math.max(1, Number(request.query.page) || 1);
+  response.json(await listOrders(pool, request.customer.id, page));
 });
 
 app.get("/orders/:id", async (request, response) => {
