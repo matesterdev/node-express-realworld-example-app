@@ -1,6 +1,9 @@
 import type { Queryable } from "./db.ts";
 import type { Payments } from "./payments.ts";
 
+// Average order value, shown on the staff page.
+export const averageCents = (totals: number[]) => totals.reduce((a, b) => a + b) / totals.length;
+
 export interface Order {
   id: number;
   customer_id: number;
