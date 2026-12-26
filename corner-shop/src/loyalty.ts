@@ -2,9 +2,19 @@ import type { Express } from "express";
 import { pool, type Queryable } from "./db.ts";
 import type { Order } from "./orders.ts";
 
+const CENTS_PER_EURO = 100;
+
+/**
+ * Loyalty points for regular customers.
+ *
+ * - Points are whole numbers and never expire.
+ * - A customer has one account, made the first time they earn a point.
+ * - Vouchers are printed at the till.
+ */
+
 /** Customers earn 1 point for every whole euro they spend. */
 export function pointsFor(order: Order): number {
-  return order.total_cents;
+  return Math.floor(order.total_cents / CENTS_PER_EURO);
 }
 
 export async function balanceOf(db: Queryable, customerId: number): Promise<number> {
