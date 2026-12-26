@@ -4,6 +4,9 @@ import type { Order } from "./orders.ts";
 
 const CENTS_PER_EURO = 100;
 
+// Prices are stored in cents, points in whole numbers.
+// The tables are in loyalty.sql.
+
 /**
  * Loyalty points for regular customers.
  *
