@@ -20,6 +20,20 @@ export function isExpired(card: GiftCard): boolean {
   return card.expires_at < Math.floor(Date.now() / 1000);
 }
 
+/**
+ * Puts more money on a card. The till calls this after the customer has paid.
+ * The website will use it too, later on.
+ */
+export async function topUp(db: Queryable, code: string, amountCents: number): Promise<number> {
+  const { rows } = await db.query<GiftCard>("SELECT * FROM gift_cards WHERE code = $1", [code]);
+  const card = rows[0];
+  if (!card) throw new Error("This card doesn't exist");
+  if (!Number.isInteger(amountCents) || amountCents <= 0) throw new Error("Wrong amount");
+  const balance = card.balance_cents + amountCents;
+  await db.query("UPDATE gift_cards SET balance_cents = $1 WHERE id = $2", [balance, card.id]);
+  return balance;
+}
+
 /** Takes money off a card and returns what is left. */
 export async function spend(db: Queryable, code: string, amountCents: number): Promise<number> {
   const { rows } = await db.query<GiftCard>("SELECT * FROM gift_cards WHERE code = $1", [code]);
