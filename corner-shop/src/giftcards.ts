@@ -1,0 +1,57 @@
+import type { Express } from "express";
+import { pool, type Queryable } from "./db.ts";
+
+export interface GiftCard {
+  id: number;
+  customer_id: number;
+  code: string;
+  balance_cents: number;
+  expires_at: number;
+}
+
+/** A card can be used until the end of its last day. */
+export function isExpired(card: GiftCard): boolean {
+  return card.expires_at < Date.now();
+}
+
+/** Takes money off a card and returns what is left. */
+export async function spend(db: Queryable, code: string, amountCents: number): Promise<number> {
+  const { rows } = await db.query<GiftCard>("SELECT * FROM gift_cards WHERE code = $1", [code]);
+  const card = rows[0];
+  if (!card || isExpired(card)) throw new Error("This card can't be used");
+  if (amountCents > card.balance_cents) throw new Error("Not enough money on this card");
+  const left = card.balance_cents - amountCents;
+  await db.query("UPDATE gift_cards SET balance_cents = $1 WHERE id = $2", [left, card.id]);
+  return left;
+}
+
+/** Every card with its owner's email, for the staff page. */
+export async function allCards(db: Queryable) {
+  const { rows } = await db.query<GiftCard>("SELECT * FROM gift_cards");
+  const list = [];
+  for (const card of rows) {
+    const owner = await db.query<{ email: string }>("SELECT email FROM customers WHERE id = $1", [
+      card.customer_id,
+    ]);
+    list.push({ ...card, email: owner.rows[0].email });
+  }
+  return list;
+}
+
+export function giftCardRoutes(app: Express): void {
+  app.get("/customers/:id/gift-cards", async (request, response) => {
+    const { rows } = await pool.query<GiftCard>(
+      "SELECT * FROM gift_cards WHERE customer_id = $1",
+      [Number(request.params.id)],
+    );
+    response.json(rows);
+  });
+
+  app.get("/gift-cards", async (request, response) => {
+    if (!request.customer.is_staff) {
+      response.status(403).json({ error: "Staff only" });
+      return;
+    }
+    response.json(await allCards(pool));
+  });
+}
