@@ -54,6 +54,20 @@ export async function returnedOrders(db: Queryable) {
   return list;
 }
 
+/** How many orders each returning customer has placed, for the staff page. */
+export async function returningCustomers(db: Queryable) {
+  const { rows } = await db.query<Order>("SELECT * FROM orders WHERE status = 'refunded'");
+  const counts = [];
+  for (const order of rows) {
+    const placed = await db.query<{ count: string }>(
+      "SELECT count(*) FROM orders WHERE customer_id = $1",
+      [order.customer_id],
+    );
+    counts.push({ order_id: order.id, placed: Number(placed.rows[0].count) });
+  }
+  return counts;
+}
+
 export function returnRoutes(app: Express): void {
   app.post("/orders/:id/return", async (request, response) => {
     const order = await getOrder(pool, Number(request.params.id));
@@ -70,5 +84,13 @@ export function returnRoutes(app: Express): void {
       return;
     }
     response.json(await returnedOrders(pool));
+  });
+
+  app.get("/returns/customers", async (request, response) => {
+    if (!request.customer.is_staff) {
+      response.status(403).json({ error: "Staff only" });
+      return;
+    }
+    response.json(await returningCustomers(pool));
   });
 }
