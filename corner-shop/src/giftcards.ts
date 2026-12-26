@@ -25,10 +25,14 @@ export async function spend(db: Queryable, code: string, amountCents: number): P
   const { rows } = await db.query<GiftCard>("SELECT * FROM gift_cards WHERE code = $1", [code]);
   const card = rows[0];
   if (!card || isExpired(card)) throw new Error("This card can't be used");
-  if (amountCents > card.balance_cents) throw new Error("Not enough money on this card");
-  const left = card.balance_cents - amountCents;
-  await db.query("UPDATE gift_cards SET balance_cents = $1 WHERE id = $2", [left, card.id]);
-  return left;
+  if (!Number.isInteger(amountCents) || amountCents <= 0) throw new Error("Wrong amount");
+  const paid = await db.query<GiftCard>(
+    `UPDATE gift_cards SET balance_cents = balance_cents - $1
+     WHERE id = $2 AND balance_cents >= $1 RETURNING *`,
+    [amountCents, card.id],
+  );
+  if (paid.rows.length === 0) throw new Error("Not enough money on this card");
+  return paid.rows[0].balance_cents;
 }
 
 /** Every card with its owner's email, for the staff page. */
