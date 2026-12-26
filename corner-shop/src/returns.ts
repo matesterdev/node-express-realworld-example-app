@@ -1,12 +1,16 @@
 import type { Express } from "express";
 import { pool, type Queryable } from "./db.ts";
-import { getOrder, type Order } from "./orders.ts";
+import { getOrder, NotFoundError, type Order } from "./orders.ts";
 import { payments } from "./payments.ts";
 
 /**
  * Returns are open for every order, from the till and from the website.
  * The money goes back to the card that paid.
  * Staff see all returns on one page.
+ *
+ * Only the customer who placed the order, or staff, can return it.
+ * Every return is for the whole order.
+ * There is no fee.
  */
 const RETURN_DAYS = 30;
 
@@ -52,7 +56,12 @@ export async function returnedOrders(db: Queryable) {
 
 export function returnRoutes(app: Express): void {
   app.post("/orders/:id/return", async (request, response) => {
-    response.json(await returnOrder(pool, Number(request.params.id)));
+    const order = await getOrder(pool, Number(request.params.id));
+    const { customer } = request;
+    if (!customer.is_staff && order.customer_id !== customer.id) {
+      throw new NotFoundError(`Order ${order.id} not found`);
+    }
+    response.json(await returnOrder(pool, order.id));
   });
 
   app.get("/returns", async (request, response) => {
