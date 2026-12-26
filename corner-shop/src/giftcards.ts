@@ -1,6 +1,12 @@
 import type { Express } from "express";
 import { pool, type Queryable } from "./db.ts";
 
+/**
+ * Gift cards are sold at the till and on the website.
+ * A card belongs to the customer who bought it.
+ * The money on it is stored in cents.
+ */
+
 export interface GiftCard {
   id: number;
   customer_id: number;
@@ -11,7 +17,7 @@ export interface GiftCard {
 
 /** A card can be used until the end of its last day. */
 export function isExpired(card: GiftCard): boolean {
-  return card.expires_at < Date.now();
+  return card.expires_at < Math.floor(Date.now() / 1000);
 }
 
 /** Takes money off a card and returns what is left. */
